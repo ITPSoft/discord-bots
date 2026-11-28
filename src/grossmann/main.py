@@ -438,6 +438,9 @@ async def button_vote_access(ctx: MessageInteraction):
     role_id = int(role_id_str)
 
     voting_key = (user_id, role_id)
+    if voting_key not in appeal_votes:
+        await ctx.send(content="Toto hlasování už bylo uzavřeno.", ephemeral=True)
+        return
 
     if ctx.author.id in appeal_votes[voting_key].voters:
         await ctx.send(content="Už jsi hlasoval/a :(", ephemeral=True)

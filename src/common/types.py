@@ -12,7 +12,6 @@ class ABCEnumMeta(EnumMeta, abc.ABCMeta):
     """Metaclass combining Enum and ABC functionality"""
 
 
-
 class BaseRoleEnum(Enum):
     """
     This python enum subclass is a black magic, do not touch it, I sacrificed 3 goats during full moon to make it work.
