@@ -25,11 +25,10 @@ INTERVALS = {
 class Automaton:
     def __init__(self) -> None:
         self.jobs: list = []
-        pass
 
     def parse_cronjobs(self, path: str = "./cronjobs") -> None:
         with open(file=path, encoding="utf-8") as file:
-            for line in file.readlines():
+            for line in file:
                 if line[0] == "#":
                     pass
                 elif line[0] == "@":

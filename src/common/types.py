@@ -1,6 +1,6 @@
 import abc
-from enum import EnumMeta, Enum
-from typing import Generic, cast, Type, TypeVar, Self, TYPE_CHECKING
+from enum import Enum, EnumMeta
+from typing import TYPE_CHECKING, Generic, Self, TypeVar, cast
 
 if TYPE_CHECKING:
     # I want to have types -> constants in general, but I want to reference channel here
@@ -11,7 +11,6 @@ if TYPE_CHECKING:
 class ABCEnumMeta(EnumMeta, abc.ABCMeta):
     """Metaclass combining Enum and ABC functionality"""
 
-    pass
 
 
 class BaseRoleEnum(Enum):
@@ -80,7 +79,7 @@ class ChamberRoles(abc.ABC, Generic[T]):
 
     @classmethod
     def get_channels(cls) -> list[tuple[str, int]]:
-        enum_cls = cast(Type[BaseRoleEnum], cls)
+        enum_cls = cast(type[BaseRoleEnum], cls)
         return [(i.button_label, i.get_channel()) for i in enum_cls]  # type: ignore # mypy doesn't understand
 
     @classmethod

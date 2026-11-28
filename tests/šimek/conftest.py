@@ -1,12 +1,12 @@
 from collections.abc import Generator
 from typing import Any
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 
 @pytest.fixture()
-def first_rand_answer() -> Generator[MagicMock, Any, None]:
+def first_rand_answer() -> Generator[MagicMock, Any]:
     # Use the same mock object for both patches
     with patch("random.choice") as mock_choice:
         mock_choice.side_effect = lambda x: x[0]  # force random to return first element
@@ -14,7 +14,7 @@ def first_rand_answer() -> Generator[MagicMock, Any, None]:
 
 
 @pytest.fixture()
-def always_answer() -> Generator[MagicMock, Any, None]:
+def always_answer() -> Generator[MagicMock, Any]:
     # Create a single mock object
     # Use the same mock object for both patches
     with patch("random.randint") as mock_randint:

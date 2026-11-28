@@ -1,11 +1,11 @@
 """Tests for NetHack module functionality."""
 
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
 import disnake
 import pytest
-from PIL import Image
 from disnake.ext import commands
+from PIL import Image
 
 from grossmann import nethack_module
 from tests.grossmann.conftest import TEST_ADMIN_ROLE_ID, TEST_ALLOWED_CHANNEL_ID

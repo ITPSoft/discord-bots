@@ -1,12 +1,13 @@
 # nethack_module.py
-import os
 import asyncio
+import os
+from io import BytesIO
+
+import disnake
 import pexpect
 import pyte
-import disnake
 from disnake.ext import commands
 from PIL import Image, ImageDraw, ImageFont
-from io import BytesIO
 
 from common.constants import Channel
 

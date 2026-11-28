@@ -1,4 +1,4 @@
-from common.constants import KEKWR, KEKW2, PEPELA
+from common.constants import KEKW2, KEKWR, PEPELA
 
 CESKA_LINUX_COPYPASTA = """
 Dovol mi ti do toho na chvíli vstoupit. To, co označuješ jako Linux, je ve skutečnosti GNU/Linux, nebo jak jsem to nedávno začal nazývat, GNU plus Linux. Linux není operační systém sám o sobě, ale spíše další svobodná součást plně funkčního systému GNU, která je užitečná pomocí GNU corelibs, obslužných programů shellu a životně důležitých systémových komponent zahrnujících úplný OS, jak je definován v POSIX.

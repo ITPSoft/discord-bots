@@ -36,6 +36,7 @@ from common.constants import (
     KouzelniciChamberRoles,
     ListenerType,
     SelfServiceRoles,
+    TagRoles,
 )
 from common.http import (
     close_http_session,
@@ -381,9 +382,9 @@ async def on_member_join(member: Member):
     if member.guild.id not in get_gids():
         return
 
-    role = member.guild.get_role(SelfServiceRoles.TAG_ALLOW.role_id)
+    role = member.guild.get_role(TagRoles.TAG_ALLOW.role_id)
     if role is None:
-        raise RuntimeError(f"TAG_ALLOW role {SelfServiceRoles.TAG_ALLOW.role_id} not found in guild {member.guild.id}")
+        raise RuntimeError(f"TAG_ALLOW role {TagRoles.TAG_ALLOW.role_id} not found in guild {member.guild.id}")
 
     await member.add_roles(role, reason="Tagallow for new member, cant be on button picker")
     welcome_channel = client.get_channel(Channel.WELCOMEPERO)

@@ -6,14 +6,14 @@ import re
 import textwrap
 
 import disnake
-
-from common.constants import Channel, ŠIMEK_NAME, KEKWR
-from common.http import close_http_session, prepare_http_response, TextResponse
-from common.utils import has_all, ping_function, ping_content, get_gids, has_any
-from common import discord_logging
-from disnake import Message, ApplicationCommandInteraction, Forbidden
-from disnake.ext.commands import InteractionBot, default_member_permissions, Param
+from disnake import ApplicationCommandInteraction, Forbidden, Message
+from disnake.ext.commands import InteractionBot, Param, default_member_permissions
 from dotenv import load_dotenv
+
+from common import discord_logging
+from common.constants import KEKWR, ŠIMEK_NAME, Channel
+from common.http import TextResponse, close_http_session, prepare_http_response
+from common.utils import get_gids, has_all, has_any, ping_content, ping_function
 from šimek import šimekdict
 from šimek.šimekdict import RANDOM_EMOJIS
 
@@ -27,8 +27,8 @@ client = InteractionBot(intents=intents)  # so we can have debug commands
 discord_logging.configure_logging(client)
 
 # so logger is configured, this is intentional, files are read when importing these
-from šimek.utils import format_time_ago, markov_chain
 from šimek.morphodita_utils import find_self_reference_a, needs_help_a
+from šimek.utils import format_time_ago, markov_chain
 
 logger = logging.getLogger(__name__)
 
@@ -346,7 +346,7 @@ async def manage_response(m: Message):
     without_links = re.sub(r"https?://\S+", "", mess)
     match Substring(without_links):
         case "twitter" | "twiter" if not has_any(mess, ["per", "pér"]):
-            await do_response("preferuji #twitter-péro", m, chance=5) 
+            await do_response("preferuji #twitter-péro", m, chance=5)
         case _:
             if random.randint(1, 500) == 1:
                 messages = []

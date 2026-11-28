@@ -1,6 +1,6 @@
 """Comprehensive tests for Grossmann Discord bot using pytest and mocking."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import pytest
@@ -9,18 +9,20 @@ from disnake import Embed
 from common.constants import (
     HALL_OF_FAME_EMOJIS,
     Channel,
+    DiscordGamingTestingRoles,
     GamingRoles,
     ListenerType,
     SelfServiceRoles,
-    DiscordGamingTestingRoles,
+    TagRoles,
 )
 from common.utils import has_all
-from .conftest import MOCK_CHAMBER_ROLE_ID
-from ..conftest import MOCK_MESSAGE_ID, MOCK_USER_ID, MOCK_VOTER_ID
+from grossmann import fame_persistence as fame
 from grossmann import grossmanndict as grossdi
 from grossmann import main
-from grossmann import fame_persistence as fame
-from grossmann.utils import batch_react, AccessVoting
+from grossmann.utils import AccessVoting, batch_react
+
+from ..conftest import MOCK_MESSAGE_ID, MOCK_USER_ID, MOCK_VOTER_ID
+from .conftest import MOCK_CHAMBER_ROLE_ID
 
 
 @pytest.fixture
@@ -357,6 +359,11 @@ async def test_send_role_picker(mock_ctx):
     assert "Done!" in mock_ctx.response.send_message.call_args.kwargs["content"]
     # Should send two embeds (general roles + gaming roles)
     assert mock_ctx.channel.send.call_count == 2
+    self_service_view = mock_ctx.channel.send.call_args_list[0].kwargs["view"]
+    assert all(
+        button.custom_id != f"{ListenerType.ROLEPICKER}:{TagRoles.TAG_ALLOW.role_name}"
+        for button in self_service_view.children
+    )
 
 
 # Test hall_of_fame_history_fetching function
@@ -643,7 +650,7 @@ async def test_backfill_fame_after_date_scans_whole_window(mock_ctx, temp_fame_f
     # The count cap is bypassed and the whole window is requested oldest-first.
     assert captured["limit"] is None
     assert captured["oldest_first"] is True
-    assert captured["after"] == datetime(2026, 5, 27, tzinfo=timezone.utc)
+    assert captured["after"] == datetime(2026, 5, 27, tzinfo=UTC)
     oldest_good.forward.assert_called_once()
     newest_good.forward.assert_called_once()
     assert "forwarded 2" in mock_ctx.edit_original_response.call_args.kwargs["content"]
@@ -651,19 +658,33 @@ async def test_backfill_fame_after_date_scans_whole_window(mock_ctx, temp_fame_f
 
 # Test on_member_join event
 async def test_on_member_join_sends_welcome(mock_member):
-    """Test on_member_join sends welcome message."""
+    """Test on_member_join assigns the tag role and sends a welcome message."""
     mock_welcome_channel = AsyncMock()
     mock_welcome_channel.send = AsyncMock()
+    tag_role = MagicMock()
+    mock_member.guild.get_role.return_value = tag_role
+    mock_member.add_roles = AsyncMock()
 
     with patch.object(main, "client") as mock_client:
         mock_client.get_channel.return_value = mock_welcome_channel
 
         await main.on_member_join(mock_member)
 
+    mock_member.guild.get_role.assert_called_once_with(TagRoles.TAG_ALLOW.role_id)
+    mock_member.add_roles.assert_awaited_once_with(tag_role, reason="Tagallow for new member, cant be on button picker")
     mock_welcome_channel.send.assert_called_once()
     sent_content = mock_welcome_channel.send.call_args[0][0]
     assert mock_member.mention in sent_content
     assert "Vítej" in sent_content or "Welcome" in sent_content
+
+
+async def test_on_member_join_fails_when_tag_role_is_missing(mock_member):
+    mock_member.guild.get_role.return_value = None
+
+    with pytest.raises(RuntimeError, match="TAG_ALLOW role .* not found"):
+        await main.on_member_join(mock_member)
+
+    mock_member.add_roles.assert_not_called()
 
 
 async def test_request_role_includes_required_reason_in_embed(mock_ctx):
@@ -986,6 +1007,19 @@ async def test_button_vote_access_threshold_with_deny_votes(mock_access_voting_i
 
     assert voting_key not in main.appeal_votes
     mock_target_user.add_roles.assert_called_once()
+
+
+async def test_button_vote_access_rejects_closed_vote(mock_access_voting_interaction_allow):
+    """Test button_vote_access rejects clicks after the vote state has been removed."""
+    await main.button_vote_access(mock_access_voting_interaction_allow)
+
+    mock_access_voting_interaction_allow.send.assert_awaited_once_with(
+        content="Toto hlasování už bylo uzavřeno.", ephemeral=True
+    )
+    mock_access_voting_interaction_allow.message.edit.assert_not_called()
+    mock_access_voting_interaction_allow.message.delete.assert_not_called()
+    mock_access_voting_interaction_allow.guild.get_member.assert_not_called()
+    mock_access_voting_interaction_allow.guild.get_role.assert_not_called()
 
 
 async def test_button_vote_access_threshold_not_reached(mock_access_voting_interaction_allow):

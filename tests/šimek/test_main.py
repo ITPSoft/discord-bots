@@ -1,9 +1,10 @@
 """Basic smoke tests for Šimek Discord bot."""
 
 import re
-from unittest.mock import AsyncMock, patch, call
+from unittest.mock import AsyncMock, call, patch
 
 import pytest
+
 from common.constants import KEKWR
 from šimek import main
 

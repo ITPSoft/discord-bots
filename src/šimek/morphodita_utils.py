@@ -2,7 +2,8 @@ import logging
 import os.path as osp
 from dataclasses import dataclass
 
-from ufal.morphodita import Tagger, Forms, TaggedLemmas, TokenRanges, Morpho, TaggedLemmasForms
+from ufal.morphodita import Forms, Morpho, TaggedLemmas, TaggedLemmasForms, Tagger, TokenRanges
+
 from šimek.utils import run_async, truncate_emojis
 
 logger = logging.getLogger(__name__)

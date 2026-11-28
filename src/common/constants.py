@@ -90,6 +90,11 @@ class SelfServiceRoles(BaseRoleEnum):
     CARFAG = ("carfag", 1057281159509319800, "Carfag-péro")
     MAGIC_THE_GATHERING = ("MagicTheGathering", 1327396658605981797, "Magic The Gathering")
     KNIZNI_KLUB = ("knižní klub", 1455224895641227409, "Knižní klub")
+
+
+class TagRoles(BaseRoleEnum):
+    """Roles used for tag functionality."""
+
     TAG_ALLOW = ("Tagallow", 1570046243084959796, "technical role to allow tagging, should not be a button")
 
 
