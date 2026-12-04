@@ -1,6 +1,6 @@
 import pytest
 
-from šimek.morphodita_utils import find_self_reference, needs_help, Token
+from šimek.morphodita_utils import Token, find_self_reference, needs_help
 
 
 @pytest.mark.parametrize(

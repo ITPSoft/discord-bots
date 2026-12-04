@@ -7,7 +7,7 @@ import asyncio
 from disnake import Client
 from tqdm.asyncio import tqdm
 
-from common.constants import Server, Channel
+from common.constants import Channel, Server
 from šimek.main import TOKEN
 
 

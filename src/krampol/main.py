@@ -2,11 +2,11 @@ import logging
 import os
 
 import disnake
+from automaton import Automaton
 from disnake import Message
+from disnake.ext import tasks
 from disnake.ext.commands import Context
 from dotenv import load_dotenv
-from disnake.ext import tasks
-from automaton import Automaton
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +46,6 @@ async def work_loop(jobs):
                 eval(f"{command}()")
             else:
                 await process_command(PREFIXES[target], command)
-        pass
 
 
 # running job check
@@ -78,7 +77,6 @@ async def ping(ctx: Context):
     m = await ctx.send("Ping?")
     ping = int(str(m.created_at - ctx.message.created_at).split(".")[1]) / 1000
     await m.edit(content=f"Pong! Latency is {ping}ms. API Latency is {round(client.latency * 1000)}ms.")
-    pass
 
 
 @client.command()

@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 DEFAULT_PAUSE_FILE = Path(__file__).parent.parent.parent / "data" / "grossmann" / "paused_users.json"
 
 # In-memory cache
-_paused_users_cache: list["PausedUser"] = []
+_paused_users_cache: list[PausedUser] = []
 _cache_initialized = False
 
 

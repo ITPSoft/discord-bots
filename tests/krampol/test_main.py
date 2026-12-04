@@ -1,11 +1,11 @@
 """Basic smoke tests for Krampol Discord bot."""
 
-from unittest.mock import AsyncMock, patch, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 # Mock the automaton module
 mock_automaton = MagicMock()
 with patch.dict("sys.modules", {"automaton": mock_automaton}), patch("disnake.ext.commands.Bot"):
-    import krampol.main as main
+    from krampol import main
 
 
 async def test_work_loop_empty():

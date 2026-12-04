@@ -6,25 +6,43 @@ from typing import Any
 
 from discord_handler import DiscordHandler
 from disnake import ApplicationCommandInteraction
-from disnake.ext.commands import InteractionBot, Context, CommandError, UserInputError
+from disnake.ext.commands import CommandError, Context, InteractionBot, UserInputError
 
-fs = "%(asctime)s:{}:%(name)s:%(levelname)s:%(message).200s".format(socket.gethostname())  # max 200 chars of message
+fs = f"%(asctime)s:{socket.gethostname()}:%(name)s:%(levelname)s:%(message).200s"  # max 200 chars of message
+
+
+class DiscordFormatter(logging.Formatter):
+    def __init__(self, fmt: str | None = None, max_size: int = 1_900):
+        super().__init__(fmt)
+        self.max_size = max_size
+
+    def format(self, record: logging.LogRecord) -> str:
+        formatted = super().format(record)
+
+        exception_text = getattr(record, "exc_text", None)
+        if exception_text:
+            traceback_rows = exception_text.splitlines()
+            if len(traceback_rows) > 15:
+                traceback_text = "\n".join((*traceback_rows[:5], "...", *traceback_rows[-10:]))
+            else:
+                traceback_text = exception_text
+            formatted = formatted.replace(exception_text, traceback_text)
+
+        return formatted[: self.max_size]
 
 
 def configure_logging(client: InteractionBot, level=logging.INFO):
     try:
         webhook = os.getenv("DISCORD_MONITORING_WEBHOOK", "")
-        if not webhook:
-            handler = None
-        # by default excluding developers machines so they don't spam the discord
-        elif socket.gethostname() in ["WA-7WFYKN3"]:
+        # excluding developers machines (WA-7WFYKN3)
+        if not webhook or socket.gethostname() in ["WA-7WFYKN3"]:
             handler = None
         else:
             handler = DiscordHandler(webhook, "Discord bots logging", emit_as_code_block=True, max_size=1_900)
             handler.setLevel(logging.ERROR)
             # discord handler must have the message less than 2000 characters, so I'm trimming this here
             # formatter copied from basicConfig
-            handler.setFormatter(logging.Formatter(fs))
+            handler.setFormatter(DiscordFormatter(fs, max_size=1_900))
     except ImportError:
         handler = None
 
