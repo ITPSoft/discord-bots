@@ -34,6 +34,7 @@ class DiscordFormatter(logging.Formatter):
 def configure_logging(client: InteractionBot, level=logging.INFO):
     try:
         webhook = os.getenv("DISCORD_MONITORING_WEBHOOK", "")
+        # excluding developers machines (WA-7WFYKN3)
         if not webhook or socket.gethostname() in ["WA-7WFYKN3"]:
             handler = None
         else:

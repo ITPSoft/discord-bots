@@ -1,6 +1,6 @@
 from enum import IntEnum, StrEnum
 
-from common.types import ABCEnumMeta, BaseRoleEnum, ChamberRoles
+from common.types import BaseRoleEnum, ChamberRoles
 
 ŠIMEK_NAME = "šimek#3885"
 GROSSMAN_NAME = "grossmann#1086"
@@ -142,7 +142,7 @@ class DiscordGamingTestingRoles(BaseRoleEnum):
 GAMING_ROLES_PER_SERVER = {Server.KOUZELNICI: GamingRoles, Server.TEST_SERVER: DiscordGamingTestingRoles}
 
 
-class KouzelniciChamberRoles(ChamberRoles[BaseRoleEnum], BaseRoleEnum, metaclass=ABCEnumMeta):
+class KouzelniciChamberRoles(ChamberRoles[BaseRoleEnum], BaseRoleEnum):
     """Private-ish roles requiring access appeal poll"""
 
     ITPERO = ("ITPéro m o n k e", 786618350095695872, "IT Péro")
@@ -158,7 +158,7 @@ class KouzelniciChamberRoles(ChamberRoles[BaseRoleEnum], BaseRoleEnum, metaclass
                 raise ValueError(f"Unknown chamber role: {self.role_name}")
 
 
-class ChamberTestingRoles(ChamberRoles[BaseRoleEnum], BaseRoleEnum, metaclass=ABCEnumMeta):
+class ChamberTestingRoles(ChamberRoles[BaseRoleEnum], BaseRoleEnum):
     """Private-ish roles requiring access appeal poll"""
 
     ILUMINAT = ("Iluminát", 1457055543125475419, "Sraz iluminátů")
