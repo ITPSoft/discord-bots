@@ -27,8 +27,11 @@ client = InteractionBot(intents=intents)  # so we can have debug commands
 discord_logging.configure_logging(client)
 
 # so logger is configured, this is intentional, files are read when importing these
+from šimek.meme_duplicates import MemeDuplicates
 from šimek.morphodita_utils import find_self_reference_a, needs_help_a
 from šimek.utils import format_time_ago, markov_chain
+
+client.add_cog(MemeDuplicates())
 
 logger = logging.getLogger(__name__)
 

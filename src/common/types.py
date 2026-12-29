@@ -65,7 +65,8 @@ class ChamberRoles[T: BaseRoleEnum]:
     """Private-ish roles requiring access appeal poll"""
 
     def get_channel(self) -> Channel:
-        raise NotImplementedError # should be implemented in subclasses
+        raise NotImplementedError  # should be implemented in subclasses
+
     @classmethod
     def get_channels(cls) -> list[tuple[str, int]]:
         enum_cls = cast(type[BaseRoleEnum], cls)
