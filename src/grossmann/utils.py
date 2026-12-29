@@ -67,7 +67,7 @@ async def validate_image_url(ctx: ApplicationCommandInteraction, url: str | None
         result = urlparse(url)
         if not all([result.scheme, result.netloc]):
             raise BadArgument("Špatný URL formát")
-    except Exception:
+    except ValueError:
         raise BadArgument("Špatný URL formát")
 
     # Check URL length (Discord limit ~2000 chars for URLs)
@@ -88,7 +88,7 @@ async def validate_image_url(ctx: ApplicationCommandInteraction, url: str | None
         raise BadArgument("URL se načítala moc dlouho")
     except aiohttp.InvalidURL:
         raise BadArgument("Špatný URL formát")
-    except Exception as e:
+    except aiohttp.ClientError as e:
         raise BadArgument(f"Nešlo zvalidost URL obrázku: {e!s}")
 
     return url

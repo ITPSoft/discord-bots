@@ -1,3 +1,4 @@
+# ruff: noqa: N999  # Keep the Czech module name used by Šimek.
 from common.constants import KEKW2, KEKWR, PEPELA
 
 CESKA_LINUX_COPYPASTA = """

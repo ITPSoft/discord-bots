@@ -7,11 +7,10 @@ from collections import Counter, defaultdict
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any
 
 from common.persistence import load_pickle, save_pickle_async
 
-T = TypeVar("T")
 MARKOV_FILE = Path(__file__).parent.parent.parent / "data" / "šimek" / "markov_trigram.pkl"
 
 # CPU-heavy věci budeme dělat v separátním threadu
@@ -24,7 +23,7 @@ _cache_initialized = False
 logger = logging.getLogger(__name__)
 
 
-async def run_async(func: Callable[..., T], *args: Any) -> T:
+async def run_async[T](func: Callable[..., T], *args: Any) -> T:
     return await asyncio.get_running_loop().run_in_executor(executor, func, *args)
 
 
@@ -101,7 +100,6 @@ def load_trigram_counts(filename=MARKOV_FILE):
 
 
 def markov_chain(messages, max_words=20):
-    global _markov_cache
     # Build new trigram counts from messages
     new_counts = build_trigram_counts(messages)
     # Update global cache in place

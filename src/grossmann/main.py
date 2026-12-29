@@ -4,7 +4,6 @@ import random
 import textwrap
 from collections import defaultdict
 from datetime import UTC, datetime
-from typing import TypeAlias
 
 import disnake
 from disnake import (
@@ -52,6 +51,7 @@ from common.utils import (
 from grossmann import fame_persistence
 from grossmann import grossmanndict as grossdi
 from grossmann.grossmanndict import GAME_CZ, GAME_EN, WAIFU_ALLOWED_NSFW, WAIFU_CATEGORIES, WELCOME
+from grossmann.nethack_module import setup_nethack_commands
 from grossmann.pause_persistence import (
     add_paused_user,
     get_paused_users,
@@ -85,12 +85,10 @@ appeal_votes: dict[tuple[int, int], AccessVoting] = {}
 
 
 # Poll vote: option - user casting the vote
-PollVote: TypeAlias = tuple[str, int]
+type PollVote = tuple[str, int]
 polls: defaultdict[str, list[PollVote]] = defaultdict(list)
 
-# Load and register NetHack commands
-# from nethack_module import setup_nethack_commands
-# setup_nethack_commands(client, decdi.get_gids())
+setup_nethack_commands(client, get_gids())
 
 
 async def bot_validate(content: str, m: Message):
@@ -411,12 +409,12 @@ async def button_role_picker(ctx: MessageInteraction):
     gaming_roles_enum = GAMING_ROLES_PER_SERVER.get(ctx.guild_id, GamingRoles)
     _, role_id_str = ctx.component.custom_id.split(":", 1)  # omit listener type, get only role id
     role_id = SelfServiceRoles.get_role_id_by_name(role_id_str) or gaming_roles_enum.get_role_id_by_name(role_id_str)
-    logging.info(f"Role ID: {role_id=}, {ctx.component.custom_id=}, {ctx.author.name=}")
+    logger.info(f"Role ID: {role_id=}, {ctx.component.custom_id=}, {ctx.author.name=}")
 
     if role_id is not None:
         role = ctx.guild.get_role(role_id)
         if role.position > ctx.me.top_role.position:
-            raise Exception(f"Role `{ctx.component.custom_id}` is higher than bot role, something is messed up")
+            raise PermissionError(f"Role `{ctx.component.custom_id}` is higher than bot role, something is messed up")
         if role in ctx.author.roles:
             await ctx.author.remove_roles(role)
             await ctx.response.send_message(content=f"Role `{ctx.component.custom_id}` removed!", ephemeral=True)
@@ -424,7 +422,7 @@ async def button_role_picker(ctx: MessageInteraction):
             await ctx.author.add_roles(role)
             await ctx.response.send_message(content=f"Role `{ctx.component.custom_id}` added!", ephemeral=True)
     else:
-        raise Exception(f"Unknown role ID for custom ID `{ctx.component.custom_id}`")
+        raise ValueError(f"Unknown role ID for custom ID `{ctx.component.custom_id}`")
 
 
 async def button_vote_access(ctx: MessageInteraction):
@@ -452,7 +450,7 @@ async def button_vote_access(ctx: MessageInteraction):
         case "deny":
             appeal_votes[voting_key].deny += 1
         case _:
-            raise Exception(f"Unknown action `{vote_str}`")
+            raise ValueError(f"Unknown action `{vote_str}`")
 
     await ctx.send("Hlas započítán", ephemeral=True)
     appeal_votes[voting_key].voters.append(ctx.author.id)
@@ -835,6 +833,9 @@ async def show_forwarded_fames(ctx: ApplicationCommandInteraction):
     await ctx.response.send_message(response)
 
 
+BACKFILL_CHANNEL = Param(default=None, description="Channel to scan (defaults to current)")
+
+
 @client.slash_command(
     name="backfill_fame",
     description="Scan channel history and forward any missed hall of fame messages (admin only).",
@@ -843,7 +844,7 @@ async def show_forwarded_fames(ctx: ApplicationCommandInteraction):
 @default_member_permissions(administrator=True)
 async def backfill_fame(
     ctx: ApplicationCommandInteraction,
-    channel: disnake.TextChannel | None = Param(default=None, description="Channel to scan (defaults to current)"),
+    channel: disnake.TextChannel | None = BACKFILL_CHANNEL,
     limit: int = Param(
         default=500,
         gt=0,

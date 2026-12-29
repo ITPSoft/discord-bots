@@ -54,7 +54,7 @@ def _load_from_file() -> list[PausedUser]:
     data = load_json(_get_pause_file_path(), default=[])
     try:
         return [cattrs.structure(entry, PausedUser) for entry in data]
-    except Exception as e:
+    except (cattrs.errors.ClassValidationError, TypeError, ValueError) as e:
         logger.error(f"Failed to parse paused users: {e}")
         return []
 

@@ -132,7 +132,6 @@ def test_self_reference_nominative(content, expected_self_reference):
         ("Chci pomoct", True),
         ("Nechtěl jsem pomoct.", False),
         ("Nechci pomoct", False),
-        ("Chci pomoct", True),
         ("Ach ne. Takze jesteri se dostali az tam a zacali cipovat pomoci predrazenych trdelniku?", False),
         ("Nevíte někdo jak se zapíná scrollování pomocí MB3 a tahu, než to začnu hledat? :D", False),
         ("U nás ta pomoc je ale mnohem víc dostupná a i celkově si myslím, že lidi tě akceptují", False),
