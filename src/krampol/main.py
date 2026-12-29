@@ -23,16 +23,11 @@ intents = disnake.Intents.all()
 client = disnake.ext.commands.Bot(command_prefix=PREFIX, intents=intents)
 
 
-async def process_command(prefix, command: list):
-    cc = command.split("-")
-    try:
-        if cc[1]:
-            pass
-    except Exception:
-        cc[1] = 932301697836003358
-
-    channel = client.get_channel(CHANNELS[cc[1]])
-    m = await channel.send(f"{prefix}{cc[0]}")
+async def process_command(prefix: str, command: str):
+    name, _, destination = command.partition("-")
+    channel_id = CHANNELS[destination] if destination else 932301697836003358
+    channel = client.get_channel(channel_id)
+    m = await channel.send(f"{prefix}{name}")
     await m.delete()
 
 

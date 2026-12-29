@@ -37,13 +37,11 @@ class Automaton:
 
     def work_job(self, job) -> str:
         logger.info(f"Processing job: {job[1]}|{job[2]}...")
-        f = open("./jobslock.json", encoding="utf-8")
-        lf = json.load(f)
-        f.close()
-        lf.update({job[1]: {job[2]: dt.now().timestamp().__int__()}})
-        f = open("./jobslock.json", encoding="utf-8", mode="w")
-        json.dump(lf, f)
-        f.close()
+        with open("./jobslock.json", encoding="utf-8") as f:
+            locks = json.load(f)
+        locks.update({job[1]: {job[2]: int(dt.now().timestamp())}})
+        with open("./jobslock.json", mode="w", encoding="utf-8") as f:
+            json.dump(locks, f)
 
         return f"{TARGETS[job[1]]};{job[2]}"
 
@@ -59,17 +57,15 @@ class Automaton:
         return results
 
     # check if job was already done
-    def check_job_done(self, name: str = None, target: str = None, interval: str = None) -> bool:
+    def check_job_done(self, name: str, target: str, interval: str) -> bool:
         with open("./jobslock.json", encoding="utf-8") as f:
-            lf = json.load(f)
-            try:
-                if lf[target][name] and dt.now().timestamp().__int__() - lf[target][name] > INTERVALS[interval]:
-                    return True
-                else:
-                    return False
-            except Exception:
-                logger.info(f"Job {target}|{name} not present or ran for the first time! Running the job...")
-                return True
+            locks = json.load(f)
+        try:
+            last_run = locks[target][name]
+            return bool(last_run) and int(dt.now().timestamp()) - last_run > INTERVALS[interval]
+        except KeyError, TypeError:
+            logger.info(f"Job {target}|{name} not present or ran for the first time! Running the job...")
+            return True
 
     # prints out jobs
     def print_jobs(self):
