@@ -11,6 +11,8 @@ services:
     env_file:
       - .env
     restart: unless-stopped
+    volumes:
+      - nethack:/var/games/nethack
 
   simek:  # š is not allowed :(
     image: discord-bots:latest
@@ -34,3 +36,6 @@ services:
 #      - .env
 #    restart: unless-stopped
 #
+
+volumes:
+  nethack:

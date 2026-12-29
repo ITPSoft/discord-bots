@@ -1,6 +1,6 @@
 from enum import IntEnum, StrEnum
 
-from common.types import ChamberRoles, BaseRoleEnum, ABCEnumMeta
+from common.types import BaseRoleEnum, ChamberRoles
 
 ŠIMEK_NAME = "šimek#3885"
 GROSSMAN_NAME = "grossmann#1086"
@@ -92,6 +92,12 @@ class SelfServiceRoles(BaseRoleEnum):
     KNIZNI_KLUB = ("knižní klub", 1455224895641227409, "Knižní klub")
 
 
+class TagRoles(BaseRoleEnum):
+    """Roles used for tag functionality."""
+
+    TAG_ALLOW = ("Tagallow", 1570046243084959796, "technical role to allow tagging, should not be a button")
+
+
 class GamingRoles(BaseRoleEnum):
     """Seznam herních rolí pro tagy"""
 
@@ -120,6 +126,10 @@ class GamingRoles(BaseRoleEnum):
     FRIENDSLOP = ("Friendslop", 1435240483852124292)
     BAROTRAUMA = ("barotrauma", 1405232484987437106)
     TABLE_TOP_SIMULATOR = ("TabletopSimulator", 1422635058996711614, "Table Top Simulator")
+    VR = ("VR", 1569323695028183131, "VR")
+    SLAY_THE_SPIRE = ("SlayTheSpire", 1559302594311102484, "Slay the Spire")
+    WARDOGS = ("wardogs", 1552606572339789864, "War Dogs")
+    DEADBYDAYLIGHT = ("dbd", 1552300661805424750, "Dead by Daylight")
 
 
 class DiscordGamingTestingRoles(BaseRoleEnum):
@@ -132,7 +142,7 @@ class DiscordGamingTestingRoles(BaseRoleEnum):
 GAMING_ROLES_PER_SERVER = {Server.KOUZELNICI: GamingRoles, Server.TEST_SERVER: DiscordGamingTestingRoles}
 
 
-class KouzelniciChamberRoles(ChamberRoles[BaseRoleEnum], BaseRoleEnum, metaclass=ABCEnumMeta):
+class KouzelniciChamberRoles(ChamberRoles[BaseRoleEnum], BaseRoleEnum):
     """Private-ish roles requiring access appeal poll"""
 
     ITPERO = ("ITPéro m o n k e", 786618350095695872, "IT Péro")
@@ -148,7 +158,7 @@ class KouzelniciChamberRoles(ChamberRoles[BaseRoleEnum], BaseRoleEnum, metaclass
                 raise ValueError(f"Unknown chamber role: {self.role_name}")
 
 
-class ChamberTestingRoles(ChamberRoles[BaseRoleEnum], BaseRoleEnum, metaclass=ABCEnumMeta):
+class ChamberTestingRoles(ChamberRoles[BaseRoleEnum], BaseRoleEnum):
     """Private-ish roles requiring access appeal poll"""
 
     ILUMINAT = ("Iluminát", 1457055543125475419, "Sraz iluminátů")

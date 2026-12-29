@@ -1,16 +1,16 @@
 import asyncio
 import datetime as dt
 import logging
+import random
 import re
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Callable, TypeVar
-import random
+from typing import Any
 
 from common.persistence import load_pickle, save_pickle_async
 
-T = TypeVar("T")
 MARKOV_FILE = Path(__file__).parent.parent.parent / "data" / "šimek" / "markov_trigram.pkl"
 
 # CPU-heavy věci budeme dělat v separátním threadu
@@ -23,7 +23,7 @@ _cache_initialized = False
 logger = logging.getLogger(__name__)
 
 
-async def run_async(func: Callable[..., T], *args: Any) -> T:
+async def run_async[T](func: Callable[..., T], *args: Any) -> T:
     return await asyncio.get_running_loop().run_in_executor(executor, func, *args)
 
 
@@ -100,7 +100,6 @@ def load_trigram_counts(filename=MARKOV_FILE):
 
 
 def markov_chain(messages, max_words=20):
-    global _markov_cache
     # Build new trigram counts from messages
     new_counts = build_trigram_counts(messages)
     # Update global cache in place
@@ -116,7 +115,19 @@ def markov_chain(messages, max_words=20):
     if not markov_counts:
         return "Not enough data for trigram Markov chain."
 
-    start_key = random.choice(list(markov_counts.keys()))
+    start_key = None
+    if messages:
+        last_words = [
+            truncate_emojis(word).strip(" ").strip(".,!?;:()[]{}\"'").lower() for word in str(messages[-1]).split()
+        ]
+        last_words = [word for word in last_words if word]
+        if len(last_words) >= 2:
+            candidate = (last_words[-2], last_words[-1])
+            if candidate in markov_counts:
+                start_key = candidate
+
+    if start_key is None:
+        start_key = random.choice(list(markov_counts.keys()))
     sentence = [start_key[0], start_key[1]]
 
     for _ in range(max_words - 2):

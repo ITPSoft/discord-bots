@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from common.constants import KouzelniciChamberRoles, ListenerType
+
 from ..conftest import MOCK_USER_ID, MOCK_VOTER_ID
 
 # Mock environment variables for testing
@@ -101,7 +102,7 @@ def assert_reactions_added(mock_message, expected_reactions):
 
 
 @pytest.fixture(autouse=True)
-def mock_is_correct_channel() -> Generator[MagicMock, Any, None]:
+def mock_is_correct_channel() -> Generator[MagicMock, Any]:
     with patch("grossmann.nethack_module.is_correct_channel") as _fixture:
         _fixture.side_effect = lambda channel: channel.channel_id == TEST_ALLOWED_CHANNEL_ID
         yield _fixture

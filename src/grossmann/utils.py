@@ -1,4 +1,3 @@
-import asyncio
 import dataclasses
 import logging
 import re
@@ -6,16 +5,16 @@ from urllib.parse import urlparse
 
 import aiohttp
 from aiohttp import ClientTimeout
-from disnake import Message, ApplicationCommandInteraction, Embed, File
+from disnake import ApplicationCommandInteraction, Embed, File, Message
 from disnake.ext.commands import BadArgument
 
 from common.constants import GAMING_ROLES_PER_SERVER
 from common.http import (
-    prepare_http_response,
     EmbedResponse,
-    TextResponse,
     ErrorResponse,
+    TextResponse,
     get_http_session,
+    prepare_http_response,
 )
 from common.utils import validate_param
 from grossmann.grossmanndict import WAIFU_CATEGORIES
@@ -68,7 +67,7 @@ async def validate_image_url(ctx: ApplicationCommandInteraction, url: str | None
         result = urlparse(url)
         if not all([result.scheme, result.netloc]):
             raise BadArgument("Špatný URL formát")
-    except Exception:
+    except ValueError:
         raise BadArgument("Špatný URL formát")
 
     # Check URL length (Discord limit ~2000 chars for URLs)
@@ -85,12 +84,12 @@ async def validate_image_url(ctx: ApplicationCommandInteraction, url: str | None
             if not content_type.startswith("image/"):
                 raise BadArgument(f"URL is not an image (got {content_type})")
 
-    except asyncio.TimeoutError:
+    except TimeoutError:
         raise BadArgument("URL se načítala moc dlouho")
     except aiohttp.InvalidURL:
         raise BadArgument("Špatný URL formát")
-    except Exception as e:
-        raise BadArgument(f"Nešlo zvalidost URL obrázku: {str(e)}")
+    except aiohttp.ClientError as e:
+        raise BadArgument(f"Nešlo zvalidost URL obrázku: {e!s}")
 
     return url
 

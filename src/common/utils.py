@@ -3,7 +3,7 @@ import inspect
 import logging
 import os
 import subprocess
-from collections.abc import Iterable, Callable
+from collections.abc import Callable, Iterable
 from functools import lru_cache
 from urllib.parse import urlparse
 
@@ -11,7 +11,7 @@ from disnake import ApplicationCommandInteraction
 from disnake.ext import commands
 from disnake.ext.commands import InteractionBot
 
-from common.constants import Server, _DEFAULT_GIDS, SpecialTestingRoles, SpecialRoles
+from common.constants import _DEFAULT_GIDS, Server, SpecialRoles, SpecialTestingRoles
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +28,7 @@ def get_commit_hash() -> str:
 
     result = subprocess.run(
         ["git", "rev-parse", "HEAD"],
+        check=False,
         capture_output=True,
         text=True,
     )

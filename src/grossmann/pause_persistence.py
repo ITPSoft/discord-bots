@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 DEFAULT_PAUSE_FILE = Path(__file__).parent.parent.parent / "data" / "grossmann" / "paused_users.json"
 
 # In-memory cache
-_paused_users_cache: list["PausedUser"] = []
+_paused_users_cache: list[PausedUser] = []
 _cache_initialized = False
 
 
@@ -54,7 +54,7 @@ def _load_from_file() -> list[PausedUser]:
     data = load_json(_get_pause_file_path(), default=[])
     try:
         return [cattrs.structure(entry, PausedUser) for entry in data]
-    except Exception as e:
+    except (cattrs.errors.ClassValidationError, TypeError, ValueError) as e:
         logger.error(f"Failed to parse paused users: {e}")
         return []
 

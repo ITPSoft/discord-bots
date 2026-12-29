@@ -5,7 +5,7 @@ import pytest
 from aioresponses import aioresponses
 
 from common import http
-from common.constants import Channel, Server, SelfServiceRoles
+from common.constants import Channel, SelfServiceRoles, Server
 
 MOCK_MESSAGE_ID = 12345678
 MOCK_USER_ID = 12345

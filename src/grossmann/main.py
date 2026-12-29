@@ -3,67 +3,69 @@ import os
 import random
 import textwrap
 from collections import defaultdict
-from datetime import datetime, timezone
-from typing import TypeAlias
+from datetime import UTC, datetime
 
 import disnake
+from disnake import (
+    ApplicationCommandInteraction,
+    ButtonStyle,
+    Colour,
+    Embed,
+    Intents,
+    Member,
+    Message,
+    MessageInteraction,
+    Reaction,
+    User,
+)
+from disnake.ext import tasks
+from disnake.ext.commands import InteractionBot, Param, default_member_permissions
+from disnake.ui import Button, View
+from dotenv import load_dotenv
+
 from common import discord_logging
 from common.constants import (
-    Channel,
+    CHAMBER_ROLES_PER_SERVER,
+    GAMING_ROLES_PER_SERVER,
     GROSSMAN_NAME,
     HALL_OF_FAME_EMOJIS,
     HALL_OF_FAME_MIN_REACTIONS,
-    SelfServiceRoles,
-    ListenerType,
-    GAMING_ROLES_PER_SERVER,
+    Channel,
     GamingRoles,
-    CHAMBER_ROLES_PER_SERVER,
     KouzelniciChamberRoles,
+    ListenerType,
+    SelfServiceRoles,
+    TagRoles,
 )
 from common.http import (
-    get_http_session,
     close_http_session,
+    get_http_session,
 )
 from common.utils import (
-    has_any,
-    ping_function,
-    ping_content,
-    get_paused_role_id,
     get_gids,
+    get_paused_role_id,
+    has_any,
+    ping_content,
+    ping_function,
 )
-from disnake import (
-    Message,
-    ApplicationCommandInteraction,
-    ButtonStyle,
-    Reaction,
-    Member,
-    User,
-    MessageInteraction,
-    Embed,
-    Colour,
-    Intents,
-)
-from disnake.ext.commands import Param, InteractionBot, default_member_permissions
-from disnake.ext import tasks
-from disnake.ui import Button, View
-from dotenv import load_dotenv
 from grossmann import fame_persistence
 from grossmann import grossmanndict as grossdi
-from grossmann.grossmanndict import WAIFU_CATEGORIES, WAIFU_ALLOWED_NSFW, WELCOME, GAME_EN, GAME_CZ
+from grossmann.grossmanndict import GAME_CZ, GAME_EN, WAIFU_ALLOWED_NSFW, WAIFU_CATEGORIES, WELCOME
+from grossmann.nethack_module import setup_nethack_commands
 from grossmann.pause_persistence import (
     add_paused_user,
-    remove_expired_pauses,
     get_paused_users,
     get_user_pause,
+    remove_expired_pauses,
 )
 from grossmann.utils import (
+    AccessVoting,
     batch_react,
+    role_tag2id,
     send_http_response,
+    validate_game_role,
     validate_image_url,
     validate_waifu_category,
-    validate_game_role,
-    role_tag2id,
-    AccessVoting,
 )
 
 # preload all useful stuff
@@ -83,12 +85,10 @@ appeal_votes: dict[tuple[int, int], AccessVoting] = {}
 
 
 # Poll vote: option - user casting the vote
-PollVote: TypeAlias = tuple[str, int]
+type PollVote = tuple[str, int]
 polls: defaultdict[str, list[PollVote]] = defaultdict(list)
 
-# Load and register NetHack commands
-# from nethack_module import setup_nethack_commands
-# setup_nethack_commands(client, decdi.get_gids())
+setup_nethack_commands(client, get_gids())
 
 
 async def bot_validate(content: str, m: Message):
@@ -305,9 +305,7 @@ async def on_message(m: Message):
     content = m.content.lower()
     if m.guild and m.guild.id not in get_gids():
         return
-    if not content:
-        return
-    elif str(m.author) == GROSSMAN_NAME:
+    if not content or str(m.author) == GROSSMAN_NAME:
         return
     else:
         await bot_validate(content, m)
@@ -345,7 +343,7 @@ def _parse_backfill_date(value: str | None) -> datetime | None:
     # Interpret a YYYY-MM-DD date as midnight UTC so history() gets a tz-aware bound.
     if value is None:
         return None
-    return datetime.strptime(value, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+    return datetime.strptime(value, "%Y-%m-%d").replace(tzinfo=UTC)
 
 
 async def forward_to_fame_if_qualifies(message: Message) -> bool:
@@ -381,6 +379,12 @@ async def on_reaction_add(reaction: Reaction, user: Member | User):
 async def on_member_join(member: Member):
     if member.guild.id not in get_gids():
         return
+
+    role = member.guild.get_role(TagRoles.TAG_ALLOW.role_id)
+    if role is None:
+        raise RuntimeError(f"TAG_ALLOW role {TagRoles.TAG_ALLOW.role_id} not found in guild {member.guild.id}")
+
+    await member.add_roles(role, reason="Tagallow for new member, cant be on button picker")
     welcome_channel = client.get_channel(Channel.WELCOMEPERO)
     await welcome_channel.send(WELCOME.substitute(member=member.mention))
 
@@ -405,12 +409,12 @@ async def button_role_picker(ctx: MessageInteraction):
     gaming_roles_enum = GAMING_ROLES_PER_SERVER.get(ctx.guild_id, GamingRoles)
     _, role_id_str = ctx.component.custom_id.split(":", 1)  # omit listener type, get only role id
     role_id = SelfServiceRoles.get_role_id_by_name(role_id_str) or gaming_roles_enum.get_role_id_by_name(role_id_str)
-    logging.info(f"Role ID: {role_id=}, {ctx.component.custom_id=}, {ctx.author.name=}")
+    logger.info(f"Role ID: {role_id=}, {ctx.component.custom_id=}, {ctx.author.name=}")
 
     if role_id is not None:
         role = ctx.guild.get_role(role_id)
         if role.position > ctx.me.top_role.position:
-            raise Exception(f"Role `{ctx.component.custom_id}` is higher than bot role, something is messed up")
+            raise PermissionError(f"Role `{ctx.component.custom_id}` is higher than bot role, something is messed up")
         if role in ctx.author.roles:
             await ctx.author.remove_roles(role)
             await ctx.response.send_message(content=f"Role `{ctx.component.custom_id}` removed!", ephemeral=True)
@@ -418,7 +422,7 @@ async def button_role_picker(ctx: MessageInteraction):
             await ctx.author.add_roles(role)
             await ctx.response.send_message(content=f"Role `{ctx.component.custom_id}` added!", ephemeral=True)
     else:
-        raise Exception(f"Unknown role ID for custom ID `{ctx.component.custom_id}`")
+        raise ValueError(f"Unknown role ID for custom ID `{ctx.component.custom_id}`")
 
 
 async def button_vote_access(ctx: MessageInteraction):
@@ -432,6 +436,9 @@ async def button_vote_access(ctx: MessageInteraction):
     role_id = int(role_id_str)
 
     voting_key = (user_id, role_id)
+    if voting_key not in appeal_votes:
+        await ctx.send(content="Toto hlasování už bylo uzavřeno.", ephemeral=True)
+        return
 
     if ctx.author.id in appeal_votes[voting_key].voters:
         await ctx.send(content="Už jsi hlasoval/a :(", ephemeral=True)
@@ -443,7 +450,7 @@ async def button_vote_access(ctx: MessageInteraction):
         case "deny":
             appeal_votes[voting_key].deny += 1
         case _:
-            raise Exception(f"Unknown action `{vote_str}`")
+            raise ValueError(f"Unknown action `{vote_str}`")
 
     await ctx.send("Hlas započítán", ephemeral=True)
     appeal_votes[voting_key].voters.append(ctx.author.id)
@@ -751,7 +758,13 @@ async def pause_me(
 async def request_role(
     ctx: ApplicationCommandInteraction,
     requested_channel: str = Param(name="channel"),
+    reason: str = Param(description="Reason for requesting access"),
 ):
+    reason = reason.strip()
+    if not reason:
+        await ctx.response.send_message("Důvod žádosti nesmí být prázdný.", ephemeral=True)
+        return
+
     chamber_roles_enum = CHAMBER_ROLES_PER_SERVER.get(ctx.guild_id, KouzelniciChamberRoles)
     role = chamber_roles_enum.get_by_button_label(requested_channel)
     assert role is not None, f"Unknown role name `{requested_channel}`"
@@ -773,7 +786,8 @@ async def request_role(
     embed = Embed(
         title="Žádost o přístup",
         description=textwrap.dedent(
-            f"""{ctx.author.mention} požádal/a o přístup, je potřeba o {grossdi.ACCESS_VOTE_TRESHOLD} hlasů Pro více než Proti. 
+            f"""{ctx.author.mention} požádal/a o přístup, je potřeba o {grossdi.ACCESS_VOTE_TRESHOLD} hlasů Pro více než Proti.
+            důvod žádosti: {reason}
             Hlasujte nyní."""
         ),
         color=Colour.magenta(),
@@ -819,6 +833,9 @@ async def show_forwarded_fames(ctx: ApplicationCommandInteraction):
     await ctx.response.send_message(response)
 
 
+BACKFILL_CHANNEL = Param(default=None, description="Channel to scan (defaults to current)")
+
+
 @client.slash_command(
     name="backfill_fame",
     description="Scan channel history and forward any missed hall of fame messages (admin only).",
@@ -827,7 +844,7 @@ async def show_forwarded_fames(ctx: ApplicationCommandInteraction):
 @default_member_permissions(administrator=True)
 async def backfill_fame(
     ctx: ApplicationCommandInteraction,
-    channel: disnake.TextChannel | None = Param(default=None, description="Channel to scan (defaults to current)"),
+    channel: disnake.TextChannel | None = BACKFILL_CHANNEL,
     limit: int = Param(
         default=500,
         gt=0,
@@ -931,7 +948,10 @@ async def debug_dump(ctx: ApplicationCommandInteraction):
         {forwarded_fames()}
         {paused_users()}
     """)
-    await ctx.response.send_message(response)
+    max_message_length = 1_900
+    await ctx.response.send_message(response[:max_message_length])
+    for offset in range(max_message_length, len(response), max_message_length):
+        await ctx.followup.send(response[offset : offset + max_message_length])
 
 
 # debug command/trolling

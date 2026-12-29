@@ -1,6 +1,6 @@
 import pytest
 
-from common.constants import Server, _DEFAULT_GIDS
+from common.constants import _DEFAULT_GIDS, Server
 from common.utils import get_gids
 
 

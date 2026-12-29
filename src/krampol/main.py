@@ -2,11 +2,11 @@ import logging
 import os
 
 import disnake
+from automaton import Automaton
 from disnake import Message
+from disnake.ext import tasks
 from disnake.ext.commands import Context
 from dotenv import load_dotenv
-from disnake.ext import tasks
-from automaton import Automaton
 
 logger = logging.getLogger(__name__)
 
@@ -23,16 +23,11 @@ intents = disnake.Intents.all()
 client = disnake.ext.commands.Bot(command_prefix=PREFIX, intents=intents)
 
 
-async def process_command(prefix, command: list):
-    cc = command.split("-")
-    try:
-        if cc[1]:
-            pass
-    except Exception:
-        cc[1] = 932301697836003358
-
-    channel = client.get_channel(CHANNELS[cc[1]])
-    m = await channel.send(f"{prefix}{cc[0]}")
+async def process_command(prefix: str, command: str):
+    name, _, destination = command.partition("-")
+    channel_id = CHANNELS[destination] if destination else 932301697836003358
+    channel = client.get_channel(channel_id)
+    m = await channel.send(f"{prefix}{name}")
     await m.delete()
 
 
@@ -46,7 +41,6 @@ async def work_loop(jobs):
                 eval(f"{command}()")
             else:
                 await process_command(PREFIXES[target], command)
-        pass
 
 
 # running job check
@@ -78,7 +72,6 @@ async def ping(ctx: Context):
     m = await ctx.send("Ping?")
     ping = int(str(m.created_at - ctx.message.created_at).split(".")[1]) / 1000
     await m.edit(content=f"Pong! Latency is {ping}ms. API Latency is {round(client.latency * 1000)}ms.")
-    pass
 
 
 @client.command()

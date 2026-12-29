@@ -74,7 +74,7 @@ def test_format_time_ago(seconds_offset, expected):
 
 def test_format_time_ago_accepts_aware_datetime():
     """Timezone-aware (API) datetimes must not raise the naive/aware comparison error."""
-    aware_past = dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=5)
+    aware_past = dt.datetime.now(dt.UTC) - dt.timedelta(minutes=5)
 
     result = utils.format_time_ago(aware_past)
 

@@ -1,5 +1,3 @@
-version: "3.9"
-
 # this is used in portainer
 services:
   kouzelnici-grossmann:
@@ -19,6 +17,7 @@ services:
       - "com.centurylinklabs.watchtower.enable=true" # white-list for watchtower update
     volumes:
       - kouzelnici-bots-data:/app/data
+      - kouzelnici-nethack:/var/games/nethack
   kouzelnici-simek:  # š is not allowed :(
     image: ghcr.io/itpsoft/discord-bots:latest
     container_name: kouzelnici-simek # š is not allowed :(
@@ -49,3 +48,4 @@ services:
 #
 volumes:
   kouzelnici-bots-data:
+  kouzelnici-nethack:

@@ -1,7 +1,8 @@
 """Integration tests for Grossmann bot scenarios and business logic."""
 
+from unittest.mock import AsyncMock, patch
+
 import pytest
-from unittest.mock import patch, AsyncMock
 
 # Import modules to test
 import grossmann.grossmanndict as decdi

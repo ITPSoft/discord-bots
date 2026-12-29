@@ -1,6 +1,6 @@
 import time
 
-from šimek.utils import truncate_emojis, find_self_reference
+from šimek.utils import find_self_reference, truncate_emojis
 
 # load from file
 text_file = "sentences.txt"

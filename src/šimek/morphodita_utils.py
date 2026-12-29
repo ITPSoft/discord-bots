@@ -2,7 +2,8 @@ import logging
 import os.path as osp
 from dataclasses import dataclass
 
-from ufal.morphodita import Tagger, Forms, TaggedLemmas, TokenRanges, Morpho, TaggedLemmasForms
+from ufal.morphodita import Forms, Morpho, TaggedLemmas, TaggedLemmasForms, Tagger, TokenRanges
+
 from šimek.utils import run_async, truncate_emojis
 
 logger = logging.getLogger(__name__)
@@ -15,10 +16,10 @@ tagger = Tagger.load(osp.join(cur_dir, tagger_path))
 dict_path = "./czech-morfflex2.0-pdtc1.0-220710/czech-morfflex2.0-220710.dict"
 morpho = Morpho.load(osp.join(cur_dir, dict_path))
 if not tagger:
-    raise Exception(f"Cannot load tagger from file {tagger_path}")
+    raise RuntimeError(f"Cannot load tagger from file {tagger_path}")
 tokenizer = tagger.newTokenizer()
 if tokenizer is None:
-    raise Exception("No tokenizer is defined for the supplied model!")
+    raise RuntimeError("No tokenizer is defined for the supplied model!")
 logger.info("Tagger loaded.")
 
 
@@ -48,11 +49,11 @@ def find_self_reference(text: str, keyword: str, use_vocative: bool) -> tuple[bo
         return False, "", 0
     # toks, word_count, keyword_idx = parse_sentence_with_keyword(text, keyword, True)
     # kontroluje, zda je tam nějaké podstatné jméno jednotného čísla v prvním pádu
-    singular_noun = any([tok.tag_matches("NN*S1") for tok in toks])
+    singular_noun = any(tok.tag_matches("NN*S1") for tok in toks)
     # pokud je tam další sloveso přítomního času, není to odkaz na sebe
-    other_present_verb = any([tok.tag_matches("VB") and tok.text != keyword for tok in toks])
+    other_present_verb = any(tok.tag_matches("VB") and tok.text != keyword for tok in toks)
     # pokud je tam další sloveso minulého času, tak "jsem" patří k němu
-    other_past_verb = any([tok.tag_matches("Vp******R") and tok.text != keyword for tok in toks])
+    other_past_verb = any(tok.tag_matches("Vp******R") and tok.text != keyword for tok in toks)
     valid_me = singular_noun and not other_present_verb and not other_past_verb
     # správné skloňování
     if use_vocative:
@@ -82,7 +83,7 @@ async def needs_help_a(text: str) -> bool:
 
 def needs_help(text: str) -> bool:
     keywords = ["pomoc", "pomoci", "pomoct"]
-    toks, word_count, _, nested = parse_sentence_with_keyword(text, keywords, after_keyword=False, match_lemma=True)
+    toks, _word_count, _, nested = parse_sentence_with_keyword(text, keywords, after_keyword=False, match_lemma=True)
     if nested:
         return False
     if any(tok.tag_matches("NN*S4") and tok.lemma in keywords for tok in toks) or any(
