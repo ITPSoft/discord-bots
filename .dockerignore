@@ -23,6 +23,8 @@ venv
 # Environment
 .env
 .env.*
+stack.env
+data/
 
 # Tests
 tests/

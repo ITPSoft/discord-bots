@@ -49,8 +49,11 @@ We use [uv](https://docs.astral.sh/uv/) for package and Python version managemen
       ```
   - grossmann
     - ```shell
-      uv run src/grossmann/main.py
+      uv run --group nethack src/grossmann/main.py
       ```
+
+Grossmann’s `/nethack` commands require a curses-enabled NetHack executable and DejaVu Sans Mono.
+The Docker image includes both. For local games, set `NETHACK_PATH` in `.env` if `nethack` is outside your PATH.
 
 Make .env file following [.env.sample](.env.sample) and fill there the required variables.
 
@@ -69,13 +72,13 @@ Docker images are automatically built and pushed to GitHub Container Registry (G
 docker pull ghcr.io/itpsoft/discord-bots:latest
 
 # Run Grossmann (default)
-docker run -d --name grossmann --env-file .env ghcr.io/itpsoft/discord-bots:latest
+docker run -d --name grossmann --env-file .env -v nethack:/var/games/nethack ghcr.io/itpsoft/discord-bots:latest
 
 # Run Šimek
-docker run -d --name simek --env-file .env -e BOT_NAME=šimek ghcr.io/itpsoft/discord-bots:latest
+docker run -d --name simek --env-file .env ghcr.io/itpsoft/discord-bots:latest python -u src/šimek/main.py
 
 # Run Krampol
-docker run -d --name krampol --env-file .env -e BOT_NAME=krampol ghcr.io/itpsoft/discord-bots:latest
+docker run -d --name krampol --env-file .env ghcr.io/itpsoft/discord-bots:latest python -u src/krampol/main.py
 ```
 
 #### Build and run locally
@@ -86,8 +89,8 @@ Using Docker Compose (recommended):
 docker compose build
 
 # Run specific bot(s)
-docker compose up kouzelnici-grossmann  # or simek, or krampol
-docker compose up -d kouzelnici-grossmann  # run in background
+docker compose up grossmann  # or simek
+docker compose up -d grossmann  # run in background
 
 # Run all bots
 docker compose up -d
@@ -99,8 +102,11 @@ docker compose down
 Using Docker directly:
 ```shell
 docker build -t discord-bots .
-docker run --env-file .env discord-bots
+docker run --env-file .env -v nethack:/var/games/nethack discord-bots
 ```
+
+Both Compose configurations mount a dedicated volume at `/var/games/nethack`.
+Save the game in NetHack before replacing the container. The volume preserves files, but a running session ends on restart.
 
 #### Deploying to Portainer
 

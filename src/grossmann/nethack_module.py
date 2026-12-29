@@ -20,7 +20,6 @@ nethack_screen = None
 nethack_stream = None
 nethack_lock = asyncio.Lock()
 
-NETHACK_PATH = os.getenv("NETHACK_PATH", "nethack")
 NETHACK_ROWS = 34
 NETHACK_COLS = 120
 
@@ -61,7 +60,9 @@ async def start_nethack():
     )
 
     try:
-        nethack_proc = pexpect.spawn(NETHACK_PATH, encoding="utf-8", dimensions=(NETHACK_ROWS, NETHACK_COLS), env=env)
+        nethack_proc = pexpect.spawn(
+            env.get("NETHACK_PATH", "nethack"), encoding="utf-8", dimensions=(NETHACK_ROWS, NETHACK_COLS), env=env
+        )
         await asyncio.sleep(1)
         output = nethack_proc.read_nonblocking(size=4096, timeout=5)
         nethack_stream.feed(output)

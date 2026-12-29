@@ -28,6 +28,7 @@ def get_commit_hash() -> str:
 
     result = subprocess.run(
         ["git", "rev-parse", "HEAD"],
+        check=False,
         capture_output=True,
         text=True,
     )

@@ -2,28 +2,24 @@
 
 from unittest.mock import MagicMock, patch
 
-import disnake
 import pexpect
 import pytest
-from disnake.ext import commands
 from PIL import Image
 
-from grossmann import nethack_module
+from common.utils import get_gids
+from grossmann import main, nethack_module
 from tests.grossmann.conftest import TEST_ADMIN_ROLE_ID, TEST_ALLOWED_CHANNEL_ID
 
 
 @pytest.fixture
-async def bot():
-    """Create a test bot instance with NetHack commands."""
-    intents = disnake.Intents.all()
-    intents.message_content = True
+def bot():
+    return main.client
 
-    bot = commands.InteractionBot(intents=intents)
 
-    # Setup NetHack commands
-    nethack_module.setup_nethack_commands(bot, [])
-
-    yield bot
+def test_nethack_registration(bot):
+    command = bot.get_slash_command("nethack")
+    assert set(command.guild_ids) == set(get_gids())
+    assert set(command.children) == {"start", "key", "status", "stop"}
 
 
 async def test_nethack_start_command_admin(bot, mock_admin_interaction):
