@@ -3,6 +3,7 @@
 from unittest.mock import MagicMock, patch
 
 import disnake
+import pexpect
 import pytest
 from disnake.ext import commands
 from PIL import Image
@@ -145,57 +146,29 @@ def test_is_correct_channel(mock_is_correct_channel):
     assert nethack_module.is_correct_channel(mock_inter) is False
 
 
-# @pytest.mark.skipif(sys.platform == "win32", reason="Nethack is currently not supported on Windows")
-@pytest.mark.skip(reason="Nethack tests are broken")
-async def test_start_nethack():
-    """Test NetHack start function."""
+async def test_terminal_session(bot, mock_admin_interaction, monkeypatch):
+    process = MagicMock()
+    process.read_nonblocking.side_effect = ["┌─┐", "\r\n\x1b(0x x\x1b(B"]
+    for name in ("nethack_proc", "nethack_screen", "nethack_stream"):
+        monkeypatch.setattr(nethack_module, name, None)
+    monkeypatch.setattr(nethack_module, "ADMIN_ROLE_ID", TEST_ADMIN_ROLE_ID)
+    commands = bot.get_slash_command("nethack").children
     with (
-        patch("pexpect.spawn") as mock_spawn,
-        patch("grossmann.nethack_module.nethack_proc", None),
-        patch("grossmann.nethack_module.render_screen") as mock_render,
+        patch.object(pexpect, "spawn", return_value=process) as spawn,
+        patch("grossmann.nethack_module.asyncio.sleep"),
+        patch("grossmann.nethack_module.render_screen", return_value="screen"),
     ):
-        mock_process = MagicMock()
-        mock_process.read_nonblocking.return_value = "test output"
-        mock_spawn.return_value = mock_process
-
-        mock_render.return_value = "rendered screen"
-
-        result = await nethack_module.start_nethack()
-
-        assert result == "rendered screen"
-        mock_spawn.assert_called_once()
-
-
-# @pytest.mark.skipif(sys.platform == "win32", reason="Nethack is currently not supported on Windows")
-@pytest.mark.skip(reason="Nethack tests are broken")
-async def test_stop_nethack():
-    """Test NetHack stop function."""
-    mock_process = MagicMock()
-    mock_process.terminate = MagicMock()
-    mock_process.isalive.return_value = False
-
-    with patch("nethack_module.nethack_proc", mock_process):
-        result = await nethack_module.stop_nethack()
-
-        assert result == "NetHack stopped."
-        mock_process.terminate.assert_called_once()
-
-
-# @pytest.mark.skipif(sys.platform == "win32", reason="Nethack is currently not supported on Windows")
-@pytest.mark.skip(reason="Nethack tests are broken")
-async def test_send_key():
-    """Test key sending functionality."""
-    mock_process = MagicMock()
-    mock_process.send = MagicMock()
-    mock_process.read_nonblocking.return_value = "output"
-
-    with patch("nethack_module.nethack_proc", mock_process), patch("nethack_module.render_screen") as mock_render:
-        mock_render.return_value = "rendered"
-
-        result = await nethack_module.send_key("h", "none")
-
-        assert result == "rendered"
-        mock_process.send.assert_called_with("h")
+        await commands["start"](mock_admin_interaction)
+        assert spawn.call_args.kwargs["encoding"] == "utf-8"
+        assert nethack_module.nethack_screen.display[0].strip() == "┌─┐"
+        await commands["key"](mock_admin_interaction, "h", "none")
+        process.send.assert_called_once_with("h")
+        assert nethack_module.nethack_screen.display[1].strip() == "│ │"
+        await commands["stop"](mock_admin_interaction)
+        process.terminate.assert_called_once_with(force=True)
+        assert nethack_module.nethack_proc is None
+        assert nethack_module.nethack_screen is None
+        assert nethack_module.nethack_stream is None
 
 
 async def test_send_key_with_modifier():
@@ -221,43 +194,15 @@ async def test_send_key_with_modifier():
         mock_process.send.assert_called_with("\x1bh")
 
 
-# @pytest.mark.skipif(sys.platform == "win32", reason="Nethack is currently not supported on Windows")
-@pytest.mark.skip(reason="Nethack tests are broken")
-def test_render_pyte_to_image():
-    """Test pyte screen to image rendering."""
-    # Mock screen object
-    mock_screen = MagicMock()
-    mock_screen.buffer = {}
-
-    # Create mock character
-    mock_char = MagicMock()
-    mock_char.data = "X"
-    mock_char.fg = "white"
-
-    # Setup buffer
-    mock_row = {0: mock_char}
-    mock_screen.buffer = {0: mock_row}
-
-    with patch("PIL.ImageFont.truetype") as mock_font:
-        mock_font.return_value.getbbox.return_value = (0, 0, 10, 10)
-
-        result = nethack_module.render_pyte_to_image(mock_screen)
-
-        assert isinstance(result, Image.Image)
-
-
-# @pytest.mark.skipif(sys.platform == "win32", reason="Nethack is currently not supported on Windows")
-@pytest.mark.skip(reason="Nethack tests are broken")
 async def test_send_output_to_channel_image(mock_interaction):
     """Test sending image output to channel."""
     test_image = Image.new("RGB", (100, 100))
 
     await nethack_module.send_output_to_channel(mock_interaction, test_image)
-    await nethack_module.send_output_to_channel(mock_interaction, test_image)
 
     mock_interaction.followup.send.assert_called_once()
     # Check that a file was sent
-    args, kwargs = mock_interaction.followup.send.call_args
+    _, kwargs = mock_interaction.followup.send.call_args
     assert "file" in kwargs
 
 
@@ -266,3 +211,31 @@ async def test_send_output_to_channel_text(mock_interaction):
     await nethack_module.send_output_to_channel(mock_interaction, "Test message")
 
     mock_interaction.followup.send.assert_called_with("Test message")
+
+
+async def test_missing_game(bot, mock_admin_interaction, monkeypatch):
+    monkeypatch.setattr(nethack_module, "ADMIN_ROLE_ID", TEST_ADMIN_ROLE_ID)
+    with patch.object(pexpect, "spawn", side_effect=pexpect.ExceptionPexpect("missing executable")):
+        await bot.get_slash_command("nethack").children["start"](mock_admin_interaction)
+    mock_admin_interaction.followup.send.assert_awaited_once_with("Error starting NetHack: missing executable")
+    assert nethack_module.nethack_screen is None
+
+
+async def test_nethack_png_dimensions(bot, mock_admin_interaction, monkeypatch):
+    process = MagicMock()
+    process.read_nonblocking.return_value = "┌─┐\x1b[34;120Hg"
+    monkeypatch.setattr(nethack_module, "ADMIN_ROLE_ID", TEST_ADMIN_ROLE_ID)
+    for name in ("nethack_proc", "nethack_screen", "nethack_stream"):
+        monkeypatch.setattr(nethack_module, name, None)
+
+    async def check_png(*, file):
+        with Image.open(file.fp) as image:
+            assert image.format == "PNG"
+            assert image.size == (1216, 662)
+            assert len(image.crop((1198, 635, 1208, 654)).getcolors()) > 1
+            assert len(image.crop((0, 654, 1216, 662)).getcolors()) == 1
+
+    mock_admin_interaction.followup.send.side_effect = check_png
+    with patch.object(pexpect, "spawn", return_value=process), patch("grossmann.nethack_module.asyncio.sleep"):
+        await bot.get_slash_command("nethack").children["start"](mock_admin_interaction)
+    mock_admin_interaction.followup.send.assert_awaited_once()

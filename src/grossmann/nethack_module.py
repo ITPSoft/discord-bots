@@ -22,7 +22,7 @@ nethack_lock = asyncio.Lock()
 
 NETHACK_PATH = os.getenv("NETHACK_PATH", "nethack")
 NETHACK_ROWS = 34
-NETHACK_COLS = 80
+NETHACK_COLS = 120
 
 
 # Game control functions
@@ -33,20 +33,22 @@ async def start_nethack():
 
     nethack_screen = pyte.Screen(NETHACK_COLS, NETHACK_ROWS)
     nethack_stream = pyte.Stream()
+    # Curses can switch to DEC line drawing even in a UTF-8 terminal.
+    nethack_stream.use_utf8 = False
     nethack_stream.attach(nethack_screen)
 
     env = os.environ.copy()
     env["LINES"] = str(NETHACK_ROWS)
     env["COLUMNS"] = str(NETHACK_COLS)
-    env["TERM"] = "xterm-256color"
-    env["LANG"] = "en_US.UTF-8"
-    env["LC_ALL"] = "en_US.UTF-8"
+    # Avoid xterm repeat-character sequences, which pyte drops from borders.
+    env["TERM"] = "screen-256color"
+    env["LANG"] = "C.UTF-8"
+    env["LC_ALL"] = "C.UTF-8"
     env["NCURSES_NO_UTF8_ACS"] = "1"
 
     env["NETHACKOPTIONS"] = (
         "number_pad:1,"
         "windowtype:curses,"
-        "IBMGraphics_2:1,"
         "perm_invent,"
         f"term_rows:{NETHACK_ROWS},"
         f"term_cols:{NETHACK_COLS},"
@@ -58,27 +60,23 @@ async def start_nethack():
         "windowborders:2"
     )
 
-    nethack_proc = pexpect.spawn(NETHACK_PATH, encoding="cp437", dimensions=(NETHACK_ROWS, NETHACK_COLS), env=env)
-    await asyncio.sleep(1)
     try:
+        nethack_proc = pexpect.spawn(NETHACK_PATH, encoding="utf-8", dimensions=(NETHACK_ROWS, NETHACK_COLS), env=env)
+        await asyncio.sleep(1)
         output = nethack_proc.read_nonblocking(size=4096, timeout=5)
         nethack_stream.feed(output)
         return render_screen()
-    except Exception as e:
+    except (pexpect.ExceptionPexpect, OSError, UnicodeError) as e:
+        await stop_nethack()
         return f"Error starting NetHack: {e}"
 
 
 async def stop_nethack():
-    global nethack_proc
-    if nethack_proc:
-        nethack_proc.terminate(force=True)
-        nethack_proc = None
-        nethack_screen = None
-        nethack_stream = None
-        await asyncio.sleep(1)  # Give time for the process to terminate
-        if nethack_proc.isalive():
-            nethack_proc.kill(0)
-        nethack_lock = asyncio.Lock()  # Reset the lock
+    global nethack_proc, nethack_screen, nethack_stream
+    process = nethack_proc
+    nethack_proc = nethack_screen = nethack_stream = None
+    if process:
+        process.terminate(force=True)
         return "NetHack stopped."
     return "NetHack is not running."
 
@@ -96,19 +94,18 @@ def render_screen():
     return render_pyte_to_image(screen=nethack_screen)
 
 
-def render_pyte_to_image(
-    screen, font_path="/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", font_size=16, padding=8
-):
+def render_pyte_to_image(screen, font_path="DejaVuSansMono.ttf", font_size=16, padding=8):
     font = ImageFont.truetype(font_path, font_size)
-    char_w, char_h = font.getbbox("W")[2:]
+    char_w = round(font.getlength("W"))
+    char_h = sum(font.getmetrics())
     img_w = NETHACK_COLS * char_w + padding * 2
     img_h = NETHACK_ROWS * char_h + padding * 2
 
     img = Image.new("RGB", (img_w, img_h), color="#13001f")
     draw = ImageDraw.Draw(img)
 
-    y = padding
-    for row in screen.buffer.values():
+    for row_index, row in screen.buffer.items():
+        y = padding + row_index * char_h
         for x, char in row.items():
             fg = char.fg if (char.fg and char.fg != "default") else "white"
             # Map xterm-256color names to hex codes
@@ -133,15 +130,12 @@ def render_pyte_to_image(
                 None: "#ffffff",
             }
             fg = xterm_to_hex.get(fg, "#ffffff")
-            draw.text((padding + x * char_w, y), char.data, font=font, fill=fg)  # already UTF-8 encoded
-            # draw.text((padding, y), line, font=font, fill=fg)
-        y += char_h
+            draw.text((padding + x * char_w, y), char.data, font=font, fill=fg)
 
     return img
 
 
 async def send_key(key: str, modifier: str):
-    global nethack_proc
     if nethack_proc is None:
         return "NetHack is not running. Use /nethack start."
     assert nethack_stream is not None
@@ -158,7 +152,7 @@ async def send_key(key: str, modifier: str):
             output = nethack_proc.read_nonblocking(size=4096, timeout=5)
             nethack_stream.feed(output)
             return render_screen()
-        except Exception as e:
+        except (pexpect.ExceptionPexpect, OSError, UnicodeError) as e:
             return f"Error sending key: {e}"
 
 
@@ -247,7 +241,7 @@ def setup_nethack_commands(bot: commands.InteractionBot, GIDS):
             await inter.response.send_message("You do not have permission to stop NetHack.", ephemeral=True)
             return
         await inter.response.defer()
-        await send_output_to_channel(inter, stop_nethack())
+        await send_output_to_channel(inter, await stop_nethack())
 
     @nethack.sub_command(description="Show current screen")
     async def status(inter: disnake.ApplicationCommandInteraction):
