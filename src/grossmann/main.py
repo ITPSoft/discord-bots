@@ -4,6 +4,7 @@ import random
 import textwrap
 from collections import defaultdict
 from datetime import UTC, datetime
+from io import BytesIO
 
 import disnake
 from disnake import (
@@ -974,7 +975,12 @@ async def fetch_roles(ctx: ApplicationCommandInteraction):
     # useful for debugging, quickly gives IDs
     roles = await ctx.guild.fetch_roles()
     role_list = "\n".join([f"{role.name} (ID: {role.id})" for role in roles])
-    await ctx.response.send_message(f"Guild roles:\n```\n{role_list}\n```", ephemeral=True)
+    content = f"Guild roles:\n```\n{role_list}\n```"
+    if len(content) > 2000:
+        file = disnake.File(BytesIO(role_list.encode("utf-8")), filename="roles.txt")
+        await ctx.response.send_message(file=file, ephemeral=True)
+    else:
+        await ctx.response.send_message(content, ephemeral=True)
 
 
 @client.slash_command(name="createrolewindow", description="Posts a role picker window.", guild_ids=get_gids())

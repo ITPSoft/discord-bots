@@ -82,6 +82,35 @@ async def test_bot_validate_ignores_unrelated_messages(mock_message):
     mock_message.add_reaction.assert_not_called()
 
 
+async def test_fetch_roles_inline(mock_ctx, mock_role):
+    mock_role.name = "Admin"
+    mock_ctx.guild.fetch_roles = AsyncMock(return_value=[mock_role])
+
+    await main.fetch_roles(mock_ctx)
+
+    mock_ctx.response.send_message.assert_awaited_once_with(
+        f"Guild roles:\n```\nAdmin (ID: {mock_role.id})\n```", ephemeral=True
+    )
+
+
+async def test_fetch_roles_long_list_as_file(mock_ctx):
+    roles = [MagicMock(id=i) for i in range(100)]
+    for role in roles:
+        role.name = f"Hráči skupiny {role.id}"
+    mock_ctx.guild.fetch_roles = AsyncMock(return_value=roles)
+
+    await main.fetch_roles(mock_ctx)
+
+    mock_ctx.response.send_message.assert_awaited_once()
+    file = mock_ctx.response.send_message.await_args.kwargs["file"]
+    mock_ctx.response.send_message.assert_awaited_once_with(file=file, ephemeral=True)
+    assert file.filename == "roles.txt"
+    lines = file.fp.read().decode("utf-8").splitlines()
+    assert len(lines) == 100
+    assert lines[0] == "Hráči skupiny 0 (ID: 0)"
+    assert lines[-1] == "Hráči skupiny 99 (ID: 99)"
+
+
 # Test poll command
 async def test_poll_command_creates_poll(mock_ctx, mock_message, poll_emojis):
     """Test poll command creates poll with correct reactions."""
